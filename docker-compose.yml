@@ -1,0 +1,78 @@
+services:
+  # -------------------------------
+  # 1. SERVICIO MYSQL
+  # -------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_contenidor
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: elementos
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+
+  # -------------------------------
+  # 2. SERVICIO BACKEND
+  # -------------------------------
+  backend:
+    build: ./backend
+    container_name: backend_contenidor
+    depends_on:
+      - mysql
+
+    command: ["/usr/bin/wait-for-it", "mysql_contenidor:3306", "--timeout=30", "--", "apache2-foreground"]
+    ports:
+      - "8000:80"
+    environment:
+      DB_HOST: mysql_contenidor
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: elementos
+    networks:
+      - app-network
+
+  # -------------------------------
+  # 3. SERVICIO FRONTEND
+  # -------------------------------
+  frontend:
+    build: ./frontend
+    container_name: frontend_contenidor
+    depends_on:
+      - backend
+    ports:
+      - "8080:8080"
+    networks:
+      - app-network
+ 
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - VUE_APP_API_URL=http://localhost:8000/api
+
+  # -------------------------------
+  # 4. SERVICIO PHPMYADMIN
+  # -------------------------------
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: adminMySQL_contenidor
+    depends_on:
+      - mysql
+    environment:
+      PMA_HOST: mysql_contenidor
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: root
+    ports:
+      - "8082:80"
+    networks:
+      - app-network
+
+volumes:
+  mysql_data:
+
+networks:
+  app-network:
+    driver: bridge

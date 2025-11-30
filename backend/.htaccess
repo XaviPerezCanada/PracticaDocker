@@ -1,0 +1,16 @@
+# Habilitar el módulo de reescritura
+RewriteEngine On
+
+# Si el archivo o directorio existe, servirlo directamente
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Redirigir /api/items a api/items.php
+RewriteRule ^api/items$ api/items.php [L,QSA]
+
+# Redirigir todas las demás peticiones a index.php si no existe el archivo
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [L,QSA]
+
+
